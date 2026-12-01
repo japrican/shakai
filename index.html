@@ -2108,8 +2108,8 @@ let PROG=lj(PK,{}),REV=lj(RK,[]);
 /* ===================== 体験・購入（従来のキーをそのまま使う） ===================== */
 const TRIAL_DAYS=7,UNLOCK_KEY='app_unlocked_'+APP_ID,BUNDLE_KEY='bundle_unlocked_v1',TRIAL_KEY='app_trial_start_'+APP_ID;
 (function(){const p=new URLSearchParams(location.search);
- if(p.get('unlock')==='yes')ls(UNLOCK_KEY,'true');
- if(p.get('unlock')==='bundle')ls(BUNDLE_KEY,'true');
+ if(false/*旧URLでの購入済み化は廃止（購入完了ページで確認）*/)ls(UNLOCK_KEY,'true');
+ if(false/*旧URLでの購入済み化は廃止（購入完了ページで確認）*/)ls(BUNDLE_KEY,'true');
  if(p.get('unlock'))history.replaceState(null,'',location.pathname);
  if(!ls(TRIAL_KEY))ls(TRIAL_KEY,String(Date.now()));})();
 const isUnlocked=()=>ls(UNLOCK_KEY)==='true'||ls(BUNDLE_KEY)==='true';
