@@ -2517,6 +2517,14 @@ window.addEventListener('load',function(){
 .mm-db-grid button.on{background:#e9fbd9;border-color:#58cc02}
 .mm-db-close{appearance:none;-webkit-appearance:none;border:0;background:#f0f0f0;font:inherit;font-weight:800;border-radius:12px;padding:12px;width:100%;margin-top:14px;cursor:pointer}
 </style>
+<script>/* 学びの地図から単元に直接ひらく（#unit-学年-番号） */
+(function(){function fromLink(){var m=location.hash.match(/^#unit-(\d)-(\d+)$/);if(!m)return;var key=m[1]+'-'+m[2],u=null;
+ for(var i=0;i<UNITS.length;i++){if(UNITS[i].key===key){u=UNITS[i];break}}if(!u)return;
+ try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
+ try{ls(GK,String(u.g))}catch(e){}
+ setTimeout(function(){try{renderHome()}catch(e){}openUnit(u.i)},250)}
+ window.addEventListener('hashchange',fromLink);fromLink()})();
+</script>
 <style>
 /* ===== ボーナスタイム（ごほうびミニゲーム） ===== */
 .bn-chip{margin:12px auto 4px;max-width:340px;background:#fff8e1;border:2px solid #ffd54f;border-radius:16px;padding:10px 14px;font-weight:800;color:#8a5a00;font-size:14.5px;text-align:center}
