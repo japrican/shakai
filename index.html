@@ -2458,6 +2458,65 @@ document.addEventListener('click',function(e){var el=e.target.closest&&e.target.
  setTimeout(render,300);
 })();
 </script>
+<script>window.__dbKana=false;</script>
+<script>/* ===== きょうの日付・天気・勉強何日目（学びのミカタ共通） ===== */
+(function(){
+var KANA=window.__dbKana===true;
+var PREF=[["北海道",43.06,141.35],["青森",40.82,140.74],["岩手",39.70,141.15],["宮城",38.27,140.87],["秋田",39.72,140.10],["山形",38.24,140.36],["福島",37.75,140.47],["茨城",36.34,140.45],["栃木",36.57,139.88],["群馬",36.39,139.06],["埼玉",35.86,139.65],["千葉",35.61,140.12],["東京",35.69,139.69],["神奈川",35.45,139.64],["新潟",37.90,139.02],["富山",36.70,137.21],["石川",36.59,136.63],["福井",36.07,136.22],["山梨",35.66,138.57],["長野",36.65,138.18],["岐阜",35.39,136.72],["静岡",34.98,138.38],["愛知",35.18,136.91],["三重",34.73,136.51],["滋賀",35.00,135.87],["京都",35.02,135.76],["大阪",34.69,135.52],["兵庫",34.69,135.18],["奈良",34.69,135.83],["和歌山",34.23,135.17],["鳥取",35.50,134.24],["島根",35.47,133.05],["岡山",34.66,133.93],["広島",34.40,132.46],["山口",34.19,131.47],["徳島",34.07,134.56],["香川",34.34,134.04],["愛媛",33.84,132.77],["高知",33.56,133.53],["福岡",33.61,130.42],["佐賀",33.25,130.30],["長崎",32.74,129.87],["熊本",32.79,130.74],["大分",33.24,131.61],["宮崎",31.91,131.42],["鹿児島",31.56,130.56],["沖縄",26.21,127.68]];
+var WX=function(c){ /* Open-Meteo weather_code */
+ if(c===0)return["☀️",KANA?"はれ":"晴れ"];if(c<=2)return["🌤️",KANA?"はれ ときどき くもり":"晴れ時々くもり"];if(c===3)return["☁️","くもり"];
+ if(c<=49)return["🌫️","きり"];if(c<=57)return["🌦️",KANA?"こさめ":"小雨"];if(c<=67)return["🌧️","あめ"];if(c<=77)return["❄️","ゆき"];if(c<=82)return["🌧️",KANA?"にわかあめ":"にわか雨"];if(c<=86)return["🌨️","ゆき"];return["⛈️",KANA?"かみなり":"雷"]};
+function g(k){try{return localStorage.getItem(k)}catch(e){return null}}function s(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+function dkey(d){d=d||new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()}
+function days(){try{return JSON.parse(g('mm_days_v1')||'[]')}catch(e){return[]}}
+window.mmMarkDay=function(){var L=days(),k=dkey();if(L.indexOf(k)<0){L.push(k);if(L.length>2000)L=L.slice(-2000);s('mm_days_v1',JSON.stringify(L));render()}};
+var YOBI=['日','月','火','水','木','金','土'];
+function esc(t){return String(t).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function render(){
+ var el=document.getElementById('mmDaybar');if(!el)return;
+ var d=new Date(),L=days(),n=L.length,todayDone=L.indexOf(dkey(d))>=0;
+ var date=(d.getMonth()+1)+'月'+d.getDate()+'日（'+YOBI[d.getDay()]+'）';
+ var dayTxt=n===0?(KANA?'きょう べんきょうすると 1日目！':'今日 勉強すると 1日目！'):((KANA?'べんきょう ':'勉強 ')+n+'日目'+(todayDone?'':'（きょうは まだ）'));
+ var p=g('mm_pref_v1'),wx='';
+ if(!p){wx='<button type="button" class="mm-db-btn" id="mmPrefBtn">'+(KANA?'てんき を みる':'天気を見る')+'</button>'}
+ else{var c=null;try{c=JSON.parse(g('mm_wx_v1')||'null')}catch(e){}
+  if(c&&c.p===p&&Date.now()-c.t<36e5){var w=WX(c.code);wx='<span class="mm-db-wx" id="mmPrefBtn" title="ちいきを かえる">'+w[0]+' '+esc(p)+' '+w[1]+' '+Math.round(c.temp)+'℃</span>'}
+  else{wx='<span class="mm-db-wx" id="mmPrefBtn">'+esc(p)+' …</span>';fetchWx(p)}}
+ el.innerHTML='<span class="mm-db-date">'+date+'</span>'+wx+'<span class="mm-db-day'+(todayDone?' on':'')+'">🔥 '+dayTxt+'</span>';
+ var b=document.getElementById('mmPrefBtn');if(b)b.onclick=pick;
+}
+function fetchWx(p){var r=null;for(var i=0;i<PREF.length;i++)if(PREF[i][0]===p)r=PREF[i];if(!r||!navigator.onLine)return;
+ if(window.__mmWxBusy)return;window.__mmWxBusy=1;
+ fetch('https://api.open-meteo.com/v1/forecast?latitude='+r[1]+'&longitude='+r[2]+'&current=temperature_2m,weather_code&timezone=Asia%2FTokyo')
+ .then(function(x){return x.json()}).then(function(j){s('mm_wx_v1',JSON.stringify({p:p,t:Date.now(),temp:j.current.temperature_2m,code:j.current.weather_code}));window.__mmWxBusy=0;render()})
+ .catch(function(){window.__mmWxBusy=0;var el=document.getElementById('mmPrefBtn');if(el)el.textContent=p+'（てんきが とれません）'})}
+function pick(){var ov=document.createElement('div');ov.className='mm-db-ov';var cur=g('mm_pref_v1')||'';
+ var h='<div class="mm-db-sh"><h3>'+(KANA?'どこの てんき を みる？':'どこの天気を見る？')+'</h3><div class="mm-db-grid">';
+ for(var i=0;i<PREF.length;i++)h+='<button type="button" data-p="'+PREF[i][0]+'"'+(PREF[i][0]===cur?' class="on"':'')+'>'+PREF[i][0]+'</button>';
+ h+='</div><button type="button" class="mm-db-close">とじる</button></div>';ov.innerHTML=h;document.body.appendChild(ov);
+ ov.addEventListener('click',function(e){var t=e.target;if(t.dataset&&t.dataset.p){s('mm_pref_v1',t.dataset.p);s('mm_wx_v1','null');ov.remove();render();return}if(t===ov||t.className==='mm-db-close')ov.remove()})}
+function mount(){if(document.getElementById('mmDaybar'))return render();
+ var host=document.querySelector('#sHome .hero')||document.querySelector('#sHome .top')||document.querySelector('#mmDaybarHost');if(!host)return;
+ var el=document.createElement('div');el.id='mmDaybar';el.className='mm-db';host.insertAdjacentElement(host.id==='mmDaybarHost'?'afterbegin':'afterend',el);render()}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount);else mount();
+document.addEventListener('visibilitychange',function(){if(!document.hidden)render()});
+/* こたえたら、きょうを「べんきょうした日」にする */
+window.addEventListener('load',function(){
+ ['answer','check'].forEach(function(n){if(typeof window[n]==='function'){var o=window[n];window[n]=function(){try{window.mmMarkDay()}catch(e){}return o.apply(this,arguments)}}})});
+})();
+</script>
+<style>
+.mm-db{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:8px 0 10px;padding:8px 12px;border-radius:14px;background:rgba(255,255,255,.75);border:1.5px solid rgba(0,0,0,.08);font-size:13px;font-weight:700;color:#4b4b4b;line-height:1.5}
+.mm-db-date{color:#3c3c3c}.mm-db-wx{cursor:pointer}.mm-db-day{margin-left:auto;color:#999}.mm-db-day.on{color:#ff8a00}
+.mm-db-btn{appearance:none;-webkit-appearance:none;border:0;background:#1cb0f6;color:#fff;font:inherit;font-weight:800;border-radius:10px;padding:4px 10px;box-shadow:0 2px 0 #1899d6;cursor:pointer}
+.mm-db-ov{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9999;display:flex;align-items:flex-end;justify-content:center}
+.mm-db-sh{background:#fff;border-radius:20px 20px 0 0;padding:18px 16px 26px;width:100%;max-width:560px;max-height:80vh;overflow:auto}
+.mm-db-sh h3{margin:0 0 12px;font-size:17px;color:#3c3c3c}
+.mm-db-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.mm-db-grid button{appearance:none;-webkit-appearance:none;border:1.5px solid #e5e5e5;background:#fff;font:inherit;font-weight:700;font-size:14px;color:#3c3c3c;border-radius:12px;padding:10px 4px;cursor:pointer}
+.mm-db-grid button.on{background:#e9fbd9;border-color:#58cc02}
+.mm-db-close{appearance:none;-webkit-appearance:none;border:0;background:#f0f0f0;font:inherit;font-weight:800;border-radius:12px;padding:12px;width:100%;margin-top:14px;cursor:pointer}
+</style>
 <style>
 /* ===== ボーナスタイム（ごほうびミニゲーム） ===== */
 .bn-chip{margin:12px auto 4px;max-width:340px;background:#fff8e1;border:2px solid #ffd54f;border-radius:16px;padding:10px 14px;font-weight:800;color:#8a5a00;font-size:14.5px;text-align:center}
